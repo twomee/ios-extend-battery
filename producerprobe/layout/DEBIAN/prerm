@@ -1,10 +1,30 @@
 #!/bin/sh
-set -eu
+# Stops the optional root process reader before removal or upgrade.
+#
+# A failing prerm blocks uninstalling and upgrading the package, so failures
+# are reported and never returned. See postinst for the jailbreak layouts.
+set -u
+service=com.idonamaan.ieb.process-reader
+
 case "${1:-}" in
-  remove|deconfigure|upgrade)
-    service=com.idonamaan.ieb.process-reader
-    if /var/jb/usr/bin/launchctl print "system/$service" >/dev/null 2>&1; then
-      /var/jb/usr/bin/launchctl bootout "system/$service"
-    fi
-    ;;
+  remove | deconfigure | upgrade) ;;
+  *) exit 0 ;;
 esac
+
+if command -v jbroot >/dev/null 2>&1; then
+  launchctl_bin=$(command -v launchctl) || launchctl_bin=
+elif [ -x /var/jb/usr/bin/launchctl ]; then
+  launchctl_bin=/var/jb/usr/bin/launchctl
+else
+  launchctl_bin=
+fi
+if [ -z "$launchctl_bin" ]; then
+  echo "iOSExtendBattery: launchctl unavailable; root reader left as is." >&2
+  exit 0
+fi
+
+if "$launchctl_bin" print "system/$service" >/dev/null 2>&1; then
+  "$launchctl_bin" bootout "system/$service" ||
+    echo "iOSExtendBattery: could not stop the root reader; it exits when idle." >&2
+fi
+exit 0
