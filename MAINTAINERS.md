@@ -1,6 +1,6 @@
 # Maintainer guide
 
-Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.24](https://github.com/twomee/ios-extend-battery/releases/tag/v0.2.24).
+Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.24](https://github.com/twomee/unplugged/releases/tag/v0.2.24).
 
 If your checkout predates the documentation history rewrite, use a fresh clone for new contributions. Reapply any local changes on a new branch from the current `main`.
 
@@ -30,12 +30,12 @@ If your checkout predates the documentation history rewrite, use a fresh clone f
 
 ## Open work
 
-1. Triage the [RootHide installation report](https://github.com/twomee/ios-extend-battery/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
-2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery/pull/22). The required checks must pass before merging.
+1. Triage the [RootHide installation report](https://github.com/twomee/unplugged/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
+2. Validate the [clang-format update](https://github.com/twomee/unplugged/pull/22). The required checks must pass before merging.
 3. Validate additional iOS versions when jailbroken test devices are available. Keep version claims tied to the evidence for each build.
 4. If package-manager distribution is needed, choose an APT host, then verify source refresh, dependency resolution, installation, and updates in Sileo and Zebra. Keep a GitHub Release for direct downloads.
 
 ## APT repository (Sileo source)
-- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `https://twomee.github.io/ios-extend-battery/` whenever a release is published, edited or deleted, and on manual dispatch.
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `https://twomee.github.io/unplugged/` whenever a release is published, edited or deleted, and on manual dispatch.
 - It includes only the `com.twomee.unplugged` `.deb` assets of **stable** releases. Pre-releases are excluded so beta builds never become automatic upgrades.
 - [`tools/build_apt_repo.py`](tools/build_apt_repo.py) builds `Packages`, `Release` and `debs/`, and fails instead of publishing a foreign, malformed or duplicate package.
