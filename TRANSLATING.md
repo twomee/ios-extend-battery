@@ -9,7 +9,7 @@ Anyone can propose a translation or correction through a GitHub pull request. Yo
 3. Change the text on the **right** of `=`. Keep the key on the left unchanged. The matching English text is in `en.lproj/Localizable.strings`.
 4. Submit a pull request, naming the language and briefly explaining the correction.
 
-If you prefer not to edit files, [open a translation correction issue](https://github.com/twomee/ios-extend-battery-release/issues/new?template=translation.yml). Include the current text, your suggested wording and the language.
+If you prefer not to edit files, [open a translation correction issue](https://github.com/twomee/ios-extend-battery/issues/new?template=translation.yml). Include the current text, your suggested wording and the language.
 
 Each entry has this format:
 
