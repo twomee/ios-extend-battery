@@ -5,6 +5,7 @@
 #import <math.h>
 #import <stdatomic.h>
 #import <sys/stat.h>
+#import <time.h>
 #import <unistd.h>
 
 static dispatch_queue_t queue;
@@ -16,6 +17,19 @@ static atomic_uint pending;
 static BOOL failed;
 static NSUInteger errors;
 static NSString *writerEpoch, *failureReason;
+// Status is rewritten only when this content changes; readers check liveness
+// through the journal lock instead of a periodic heartbeat.
+static NSDictionary *writtenStatus;
+// Wall clock minus native clock, as last published. Re-published past 1 s drift.
+static double clockOffset = NAN;
+// Recovery after a source failure: first retry after 5 min, doubling to 1 h.
+static const double IEBRecoveryInitialDelay = 300, IEBRecoveryMaximumDelay = 3600;
+static double recoveryDelay = IEBRecoveryInitialDelay, recoveryAt;
+#if IEB_NATIVE_CAPTURE_TESTING
+static const uint64_t IEBCheckpointInterval = 20 * NSEC_PER_MSEC;
+#else
+static const uint64_t IEBCheckpointInterval = 300 * NSEC_PER_SEC;
+#endif
 static NSString *Directory(void) {
 #if IEB_NATIVE_CAPTURE_TESTING
     return [NSString stringWithUTF8String:getenv("IEB_NATIVE_TEST_DIRECTORY")];
@@ -32,9 +46,15 @@ static double Clock(void) {
         return NAN;
     }
 }
+// Elapsed time including sleep (Darwin CLOCK_MONOTONIC), for recovery cooldowns.
+static double Elapsed(void) {
+    struct timespec t;
+    return clock_gettime(CLOCK_MONOTONIC, &t) == 0 ? t.tv_sec + t.tv_nsec / 1e9 : NAN;
+}
 static void Failure(NSString *reason) {
     if (!failed) {
         failed = YES;
+        recoveryAt = Elapsed() + recoveryDelay;
         failureReason = reason;
         atomic_store(&ready, false);
         double t = Clock();
@@ -48,16 +68,20 @@ static void Failure(NSString *reason) {
     errors++;
 }
 static void Status(void) {
-    NSDictionary *status = @{
-        @"version" : @1,
+    NSMutableDictionary *status = [@{
+        @"version" : @2,
         @"failure_reason" : failureReason ?: @"none",
         @"writer_epoch" : writerEpoch ?: @"unavailable",
         @"writer_pid" : @(getpid()),
-        @"observed_wall_time" : @(NSDate.date.timeIntervalSince1970),
         @"failed" : @(failed),
         @"error_count" : @(errors),
-        @"feature_ready" : @NO
-    };
+        @"feature_ready" : @NO,
+        @"clock_offset" : isfinite(clockOffset) ? @(clockOffset) : @0
+    } mutableCopy];
+    if ([status isEqual:writtenStatus])
+        return;
+    NSDictionary *content = [status copy];
+    status[@"observed_wall_time"] = @(NSDate.date.timeIntervalSince1970);
     NSError *error = nil;
     NSData *data = [NSPropertyListSerialization dataWithPropertyList:status
                                                               format:NSPropertyListBinaryFormat_v1_0
@@ -70,8 +94,49 @@ static void Status(void) {
         }
                                         ofItemAtPath:path
                                                error:&error]) {
+        writtenStatus = nil;
         Failure(@"status-store");
+        return;
     }
+    writtenStatus = content;
+}
+// Publishes the clock offset when it first becomes known or drifts by over 1 s
+// (for example after a manual time change).
+static void ObserveClock(double nativeTime) {
+    double offset = NSDate.date.timeIntervalSince1970 - nativeTime;
+    if (isfinite(offset) && (!isfinite(clockOffset) || fabs(offset - clockOffset) > 1))
+        clockOffset = offset;
+}
+static void Recover(void) {
+    double now = Elapsed();
+    if (!isfinite(now) || now < recoveryAt)
+        return;
+    // Release the old writer and its lock first; a new epoch closes any open
+    // cycle as incomplete, exactly as a daemon restart does.
+    journal = nil;
+    NSString *epoch = NSUUID.UUID.UUIDString;
+    double t = Clock();
+    NSError *error = nil;
+    IEBNativeJournal *next = isfinite(t) ? [[IEBNativeJournal alloc] initWithDirectory:Directory()
+                                                                                 epoch:epoch
+                                                                            nativeTime:t
+                                                                                 error:&error]
+                                         : nil;
+    if (!next) {
+        errors++;
+        recoveryDelay = MIN(recoveryDelay * 2, IEBRecoveryMaximumDelay);
+        recoveryAt = now + recoveryDelay;
+        return;
+    }
+    journal = next;
+    writerEpoch = epoch;
+    failed = NO;
+    failureReason = nil;
+    recoveryDelay = IEBRecoveryInitialDelay;
+    atomic_store(&lost, false);
+    ObserveClock(t);
+    atomic_store(&ready, true);
+    NSLog(@"IEB native source recovered; the interrupted cycle stays incomplete");
 }
 static BOOL Reserve(void) {
     if (!atomic_load(&ready))
@@ -92,7 +157,7 @@ void IEBStartNativeCapture(NSDate * (^clock)(void)) {
     if (queue)
         return;
     nativeClock = [clock copy];
-    queue = dispatch_queue_create("com.idonamaan.ieb.native-journal", DISPATCH_QUEUE_SERIAL);
+    queue = dispatch_queue_create("com.twomee.unplugged.native-journal", DISPATCH_QUEUE_SERIAL);
     dispatch_async(queue, ^{
         NSError *error = nil;
         if ((mkdir(Directory().fileSystemRepresentation, 0700) != 0 && errno != EEXIST) ||
@@ -108,18 +173,22 @@ void IEBStartNativeCapture(NSDate * (^clock)(void)) {
                                                         error:&error];
         if (!journal)
             Failure(isfinite(initialTime) ? @"journal-init" : @"native-clock");
+        if (isfinite(initialTime))
+            ObserveClock(initialTime);
         timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
-#if IEB_NATIVE_CAPTURE_TESTING
-        uint64_t interval = 20 * NSEC_PER_MSEC;
-#else
-        uint64_t interval = 30 * NSEC_PER_SEC;
-#endif
-        dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, interval, interval / 10);
+        // Generous leeway lets the system coalesce this wake-up with others.
+        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)IEBCheckpointInterval),
+                                  IEBCheckpointInterval, IEBCheckpointInterval / 5);
         dispatch_source_set_event_handler(timer, ^{
-            if (Check()) {
+            if (failed)
+                Recover();
+            else if (Check()) {
                 NSError *checkpointError = nil;
                 double t = Clock();
-                if (![journal checkpointAtNativeTime:t error:&checkpointError])
+                if (isfinite(t))
+                    ObserveClock(t);
+                // While charging no cycle is open and there is nothing to preserve.
+                if (journal.hasOpenWindow && ![journal checkpointAtNativeTime:t error:&checkpointError])
                     Failure(isfinite(t) ? @"journal-checkpoint" : @"native-clock");
             }
             Status();
@@ -205,6 +274,13 @@ void IEBObserveNativeActivityEntry(id entry, NSDate *start, NSDate *end) {
 }
 
 #if IEB_NATIVE_CAPTURE_TESTING
+void IEBSetNativeRecoveryDelayForTesting(double seconds) {
+    dispatch_sync(queue, ^{
+        recoveryDelay = seconds;
+        if (failed)
+            recoveryAt = Elapsed() + seconds;
+    });
+}
 void IEBStopNativeCaptureForTesting(void) {
     atomic_store(&ready, false);
     if (queue)

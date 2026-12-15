@@ -57,8 +57,11 @@ int main(void) {
                                                                              epoch:@"gap"
                                                                         nativeTime:100
                                                                              error:&gapError];
-        REQUIRE(gapJournal && [gapJournal recordPower:1 nativeTime:100 error:&gapError]);
-        REQUIRE([gapJournal recordPower:0 nativeTime:110 error:&gapError]);
+        // Checkpoints are written only while an unplugged cycle is open.
+        REQUIRE(gapJournal && !gapJournal.hasOpenWindow);
+        REQUIRE(IEBNativeJournalWriterActive(gapDir));
+        REQUIRE([gapJournal recordPower:1 nativeTime:100 error:&gapError] && !gapJournal.hasOpenWindow);
+        REQUIRE([gapJournal recordPower:0 nativeTime:110 error:&gapError] && gapJournal.hasOpenWindow);
         REQUIRE([gapJournal recordActivity:@{@"ScreenOn" : @80} start:D(110) end:D(190) error:&gapError]);
         REQUIRE([gapJournal checkpointAtNativeTime:200 error:&gapError]);
         // A late gap cannot precede a checkpoint already used by readers.
@@ -82,7 +85,7 @@ int main(void) {
         REQUIRE(sqlite3_finalize(gapCount) == SQLITE_OK);
         REQUIRE(sqlite3_exec(gapDB, "DROP TRIGGER reject_gap", NULL, NULL, NULL) == SQLITE_OK);
         REQUIRE(sqlite3_close(gapDB) == SQLITE_OK);
-        REQUIRE([gapJournal recordGapAtNativeTime:210 error:&gapError]);
+        REQUIRE([gapJournal recordGapAtNativeTime:210 error:&gapError] && !gapJournal.hasOpenWindow);
         NSDictionary *gapCapture = IEBReadNativeJournal(gapDir, &gapError);
         REQUIRE(gapCapture && !gapError && [gapCapture[@"available"] boolValue]);
         REQUIRE([gapCapture[@"window"][@"end"] isEqual:@200] &&

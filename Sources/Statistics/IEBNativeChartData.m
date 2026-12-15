@@ -1,4 +1,5 @@
 #import "IEBNativeChartData.h"
+#import "IEBCycleLimits.h"
 #import <math.h>
 static BOOL Number(id v) {
     return [v isKindOfClass:NSNumber.class] && CFGetTypeID((__bridge CFTypeRef)v) != CFBooleanGetTypeID() &&
@@ -11,6 +12,14 @@ static id Fail(NSError **error) {
                                  userInfo:@{NSLocalizedDescriptionKey : @"Invalid native chart input"}];
     return nil;
 }
+double IEBLocalHourCeiling(double wallTime, NSTimeZone *timeZone) {
+    if (!isfinite(wallTime) || ![timeZone isKindOfClass:NSTimeZone.class])
+        return NAN;
+    // Zones such as UTC+5:30 or +5:45 are not whole hours from UTC: align to
+    // the local hour, which is what the chart's hour labels show.
+    double zone = [timeZone secondsFromGMTForDate:[NSDate dateWithTimeIntervalSince1970:wallTime]];
+    return ceil((wallTime + zone) / 3600) * 3600 - zone;
+}
 NSDictionary *IEBNativeChartData(NSDictionary *overview, NSError **error) {
     if (error)
         *error = nil;
@@ -19,8 +28,9 @@ NSDictionary *IEBNativeChartData(NSDictionary *overview, NSError **error) {
         return Fail(error);
     double start = [range[@"start"] doubleValue], end = [range[@"end"] doubleValue];
     NSArray *points = overview[@"levels"], *activity = overview[@"activity_buckets"];
-    if (start <= 0 || end <= start || end - start > 864000 || ![points isKindOfClass:NSArray.class] ||
-        points.count > 200000 || ![activity isKindOfClass:NSArray.class] || activity.count > 96)
+    if (start <= 0 || end <= start || end - start > IEBMaximumCycleSeconds ||
+        ![points isKindOfClass:NSArray.class] || points.count > 200000 ||
+        ![activity isKindOfClass:NSArray.class] || activity.count > 96)
         return Fail(error);
     double previous = 0;
     for (NSDictionary *p in points) {
@@ -42,10 +52,23 @@ NSDictionary *IEBNativeChartData(NSDictionary *overview, NSError **error) {
                 return Fail(error);
         previous = [p[@"end"] doubleValue];
     }
+    // Cycle times use Powerlog's native clock; the chart labels hours in wall-clock
+    // time. offset = wall - native, published by the collector (0 when unknown).
+    id offsetValue = overview[@"clock_offset"];
+    if (offsetValue && offsetValue != NSNull.null &&
+        (!Number(offsetValue) || fabs([offsetValue doubleValue]) > 1e10))
+        return Fail(error);
+    double offset = Number(offsetValue) ? [offsetValue doubleValue] : 0;
+    NSTimeZone *zone = [overview[@"time_zone"] isKindOfClass:NSTimeZone.class] ? overview[@"time_zone"]
+                                                                               : NSTimeZone.localTimeZone;
     id nativeEnd = overview[@"native_end_of_day"];
     if (nativeEnd && (!Number(nativeEnd) || [nativeEnd doubleValue] <= 86400))
         return Fail(error);
-    double dayEnd = nativeEnd ? [nativeEnd doubleValue] : ceil(end / 3600) * 3600;
+    // Apple's anchor is a wall-clock date; convert it into the native clock.
+    double dayEnd =
+        nativeEnd ? [nativeEnd doubleValue] - offset : IEBLocalHourCeiling(end + offset, zone) - offset;
+    if (!isfinite(dayEnd))
+        return Fail(error);
     // Preserve the native hour lattice, but do not freeze a live cycle at an old snapshot boundary.
     if (nativeEnd && end > dayEnd)
         dayEnd += ceil((end - dayEnd) / 3600) * 3600;
@@ -110,7 +133,7 @@ NSDictionary *IEBNativeChartData(NSDictionary *overview, NSError **error) {
             @"PLBatteryUIGraph24hrs" : data,
             @"PLBatteryUIGraphDays" : @[ @{}, @{}, @{}, @{}, @{}, @{}, @{}, @{}, @{}, @{} ]
         },
-        @"end_of_day" : [NSDate dateWithTimeIntervalSince1970:dayEnd],
+        @"end_of_day" : [NSDate dateWithTimeIntervalSince1970:dayEnd + offset],
         @"reference" : @(reference),
         @"buckets" : buckets,
         @"visible_start" : @(MAX(start, reference)),

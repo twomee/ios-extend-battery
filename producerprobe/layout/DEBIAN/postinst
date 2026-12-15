@@ -1,10 +1,67 @@
 #!/bin/sh
-set -eu
-if [ "${1:-}" = configure ]; then
-  service=com.idonamaan.ieb.process-reader
-  if /var/jb/usr/bin/launchctl print "system/$service" >/dev/null 2>&1; then
-    /var/jb/usr/bin/launchctl bootout "system/$service"
-  fi
-  /var/jb/usr/bin/launchctl bootstrap system "/var/jb/Library/LaunchDaemons/$service.plist"
-  /var/jb/usr/libexec/ieb-process-reader --check-service
+# Starts the battery collector and registers the optional root process reader.
+#
+# The collector runs inside the system PerfPowerServices daemon, which loads
+# tweaks only when it starts, so it is restarted here: otherwise plugging and
+# unplugging are not recorded until the next reboot. launchd relaunches the
+# daemon immediately.
+#
+# The reader only adds per-process CPU detail. Settings falls back to the
+# unprivileged reader without it. Nothing here fails package configuration: a
+# failing postinst leaves the whole package half-installed.
+set -u
+service=com.twomee.unplugged.process-reader
+collector=com.apple.PerfPowerServices
+
+warn() {
+  echo "Unplugged: $1; process details will use the limited reader." >&2
+}
+
+if [ "${1:-}" != configure ]; then
+  exit 0
 fi
+
+# Rootless jailbreaks live at /var/jb. RootHide uses a random directory: its
+# jailbreak tools take paths relative to that root, and `jbroot` converts them
+# to real paths for anything the shell itself executes.
+if command -v jbroot >/dev/null 2>&1; then
+  launchctl_bin=$(command -v launchctl) || launchctl_bin=
+  killall_bin=$(command -v killall) || killall_bin=
+  plist="/Library/LaunchDaemons/$service.plist"
+  reader=$(jbroot /usr/libexec/ieb-process-reader) || reader=
+elif [ -x /var/jb/usr/bin/launchctl ]; then
+  launchctl_bin=/var/jb/usr/bin/launchctl
+  killall_bin=/var/jb/usr/bin/killall
+  plist="/var/jb/Library/LaunchDaemons/$service.plist"
+  reader=/var/jb/usr/libexec/ieb-process-reader
+else
+  echo "Unplugged: unrecognized jailbreak layout; reboot to start battery recording." >&2
+  exit 0
+fi
+
+# kickstart -k restarts the daemon (or starts it if it is not running);
+# killall is the fallback if the launchd label differs on this iOS build.
+if [ -n "$launchctl_bin" ] && "$launchctl_bin" kickstart -k "system/$collector" >/dev/null 2>&1; then
+  :
+elif [ -n "$killall_bin" ] && [ -x "$killall_bin" ] && "$killall_bin" PerfPowerServices >/dev/null 2>&1; then
+  :
+else
+  echo "Unplugged: could not restart PerfPowerServices; reboot to start battery recording." >&2
+fi
+
+if [ -z "$launchctl_bin" ] || [ -z "$reader" ]; then
+  warn "launchctl or root reader path unavailable"
+  exit 0
+fi
+
+if "$launchctl_bin" print "system/$service" >/dev/null 2>&1; then
+  "$launchctl_bin" bootout "system/$service" || warn "could not stop the previous root reader"
+fi
+if ! "$launchctl_bin" bootstrap system "$plist"; then
+  warn "could not register the root reader"
+  exit 0
+fi
+if ! "$reader" --check-service; then
+  warn "root reader self-check failed"
+fi
+exit 0

@@ -12,7 +12,7 @@ from pathlib import Path
 from test_release_license import ar_member
 
 ROOT = Path(__file__).resolve().parents[1]
-PREFIX = 'var/jb/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle/'
+PREFIX = 'var/jb/Library/Unplugged/IEBLocalizations.bundle/'
 
 def package(*, omit=False, changed=False, symlink=False, binary=False):
     output = io.BytesIO()

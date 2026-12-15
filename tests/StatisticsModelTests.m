@@ -131,6 +131,11 @@ int main(void) {
         NSMutableDictionary *delayed = [capture mutableCopy];
         delayed[@"observed_wall_time"] = @200;
         REQUIRE(IEBStatisticsModel(delayed, source, &error)[@"clock_offset"] == NSNull.null);
+        NSMutableDictionary *offset = [capture mutableCopy];
+        offset[@"clock_offset"] = @12.5;
+        REQUIRE([IEBStatisticsModel(offset, source, &error)[@"clock_offset"] isEqual:@12.5]);
+        offset[@"clock_offset"] = @YES;
+        REQUIRE(IEBStatisticsModel(offset, source, &error)[@"clock_offset"] == NSNull.null);
         NSMutableDictionary *retained = [source mutableCopy];
         retained[@"retention_start"] = @110;
         retained[@"retention_end"] = @114;

@@ -33,7 +33,7 @@ int main(int argc, const char *argv[]) {
         };
         if (!check) {
             dispatch_queue_t queue = dispatch_queue_create(
-                "com.idonamaan.ieb.process-reader",
+                "com.twomee.unplugged.process-reader",
                 dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
             if (selfTest)
                 listener = xpc_connection_create(NULL, queue);
