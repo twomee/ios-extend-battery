@@ -31,6 +31,8 @@ System accounting can update with a delay; unavailable measurements are shown ex
 
 If you installed the old *IEB Since Unplugged Preview* package from a file, remove it first, then install Unplugged.
 
+**iOS 15 and 16 (experimental):** these builds are published as GitHub **pre-releases** and are not in the Sileo source. Download the `.deb` from the newest [pre-release](https://github.com/twomee/ios-extend-battery/releases) and open it in Sileo or Filza.
+
 ## Build
 
 Requires macOS, Xcode and [Theos](https://theos.dev/).

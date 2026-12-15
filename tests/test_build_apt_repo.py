@@ -112,7 +112,7 @@ class BuildAptRepoTests(unittest.TestCase):
         self.assertNotIn("<script>", (self.out / "index.html").read_text())
 
     def test_rejects_other_package_id(self):
-        make_deb(self.debs / "old.deb", control=CONTROL.replace("com.twomee.unplugged", "com.idonamaan.iebproducerprobe").format(version="0.2.24", arch="iphoneos-arm64"))
+        make_deb(self.debs / "old.deb", control=CONTROL.replace("com.twomee.unplugged", "com.example.other").format(version="0.2.24", arch="iphoneos-arm64"))
         with self.assertRaisesRegex(build_apt_repo.RepoError, "is not"):
             self.build()
 
