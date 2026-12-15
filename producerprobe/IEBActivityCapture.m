@@ -89,7 +89,7 @@ void IEBStartActivityCapture(BOOL hookInstalled) {
         return;
     installed = hookInstalled;
     totals = [NSMutableDictionary new];
-    queue = dispatch_queue_create("com.idonamaan.ieb.activity-evidence", DISPATCH_QUEUE_SERIAL);
+    queue = dispatch_queue_create("com.twomee.unplugged.activity-evidence", DISPATCH_QUEUE_SERIAL);
     // The persistent target runs as mobile. Root/on-demand helperd never starts this collector.
     NSError *error = nil;
     if (mkdir(Directory().fileSystemRepresentation, 0700) != 0 && errno != EEXIST) {

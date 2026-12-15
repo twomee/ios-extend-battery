@@ -157,7 +157,7 @@ void IEBStartNativeCapture(NSDate * (^clock)(void)) {
     if (queue)
         return;
     nativeClock = [clock copy];
-    queue = dispatch_queue_create("com.idonamaan.ieb.native-journal", DISPATCH_QUEUE_SERIAL);
+    queue = dispatch_queue_create("com.twomee.unplugged.native-journal", DISPATCH_QUEUE_SERIAL);
     dispatch_async(queue, ^{
         NSError *error = nil;
         if ((mkdir(Directory().fileSystemRepresentation, 0700) != 0 && errno != EEXIST) ||

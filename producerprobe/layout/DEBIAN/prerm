@@ -4,7 +4,7 @@
 # A failing prerm blocks uninstalling and upgrading the package, so failures
 # are reported and never returned. See postinst for the jailbreak layouts.
 set -u
-service=com.idonamaan.ieb.process-reader
+service=com.twomee.unplugged.process-reader
 
 case "${1:-}" in
   remove | deconfigure | upgrade) ;;
@@ -19,12 +19,12 @@ else
   launchctl_bin=
 fi
 if [ -z "$launchctl_bin" ]; then
-  echo "iOSExtendBattery: launchctl unavailable; root reader left as is." >&2
+  echo "Unplugged: launchctl unavailable; root reader left as is." >&2
   exit 0
 fi
 
 if "$launchctl_bin" print "system/$service" >/dev/null 2>&1; then
   "$launchctl_bin" bootout "system/$service" ||
-    echo "iOSExtendBattery: could not stop the root reader; it exits when idle." >&2
+    echo "Unplugged: could not stop the root reader; it exits when idle." >&2
 fi
 exit 0

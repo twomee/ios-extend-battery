@@ -24,7 +24,7 @@ def build(destination):
         target.mkdir()
         shutil.copyfile(path, target / path.name)
     with (destination / 'Info.plist').open('wb') as output:
-        plistlib.dump({'CFBundleIdentifier': 'com.idonamaan.ieb.localizations',
+        plistlib.dump({'CFBundleIdentifier': 'com.twomee.unplugged.localizations',
                       'CFBundleName': 'IEBLocalizations', 'CFBundlePackageType': 'BNDL',
                       'CFBundleDevelopmentRegion': 'en',
                       'CFBundleLocalizations': [path.parent.stem for path in files]}, output)

@@ -173,7 +173,7 @@ static NSString *Time(id n, BOOL delta) {
         _listLoader = [listLoader copy];
         _detailLoader = [detailLoader copy];
         _selectedIDs = [NSMutableArray new];
-        _queue = dispatch_queue_create("com.idonamaan.ieb.history", DISPATCH_QUEUE_SERIAL);
+        _queue = dispatch_queue_create("com.twomee.unplugged.history", DISPATCH_QUEUE_SERIAL);
         self.title = IEBLocalized(@"SAVED_CYCLES", @"Saved Cycles");
     }
     return self;

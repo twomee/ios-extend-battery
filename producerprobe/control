@@ -1,10 +1,12 @@
-Package: com.idonamaan.iebproducerprobe
-Name: IEB Since Unplugged Preview
+Package: com.twomee.unplugged
+Name: Unplugged
 Version: 0.2.25
 Architecture: iphoneos-arm64
 Description: Multilingual since-unplug battery statistics for iOS 17.1.1 (21B91); experimental native accounting
-Maintainer: idonamaan <idonamaan@users.noreply.github.com>
-Author: idonamaan
-Section: Development
+Maintainer: twomee <twomee@users.noreply.github.com>
+Author: twomee
+Section: Tweaks
 Depends: mobilesubstrate
+Conflicts: com.idonamaan.iebproducerprobe
+Replaces: com.idonamaan.iebproducerprobe
 License: MIT

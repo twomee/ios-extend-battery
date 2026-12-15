@@ -14,7 +14,8 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "producerprobe/layout/DEBIAN"
-SERVICE = "com.idonamaan.ieb.process-reader"
+SERVICE = "com.twomee.unplugged.process-reader"
+LEGACY_SERVICE = "com.idonamaan.ieb.process-reader"
 
 
 class InstallScriptTests(unittest.TestCase):
@@ -70,6 +71,17 @@ class InstallScriptTests(unittest.TestCase):
         self.assertEqual(self.run_script("postinst", "configure").returncode, 0)
         calls = self.calls()
         self.assertLess(calls.index(f"launchctl bootout system/{SERVICE}"),
+                        calls.index(f"launchctl bootstrap system /Library/LaunchDaemons/{SERVICE}.plist"))
+
+    def test_legacy_service_from_old_package_id_is_stopped(self):
+        # Before the rename the reader ran under another label; both must not
+        # stay registered after an upgrade, or two readers serve the same binary.
+        self.roothide(launchctl=f'[ "$1" = print ] && [ "$2" != system/{LEGACY_SERVICE} ] && exit 1; exit 0')
+        self.assertEqual(self.run_script("postinst", "configure").returncode, 0)
+        calls = self.calls()
+        self.assertIn(f"launchctl bootout system/{LEGACY_SERVICE}", calls)
+        self.assertNotIn(f"launchctl bootout system/{SERVICE}", calls)
+        self.assertLess(calls.index(f"launchctl bootout system/{LEGACY_SERVICE}"),
                         calls.index(f"launchctl bootstrap system /Library/LaunchDaemons/{SERVICE}.plist"))
 
     def test_failed_bootstrap_does_not_fail_install(self):

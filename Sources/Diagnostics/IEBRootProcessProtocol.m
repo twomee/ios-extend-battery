@@ -1,7 +1,7 @@
 #import "IEBRootProcessProtocol.h"
 #import <limits.h>
 #import <math.h>
-const char *IEBRootProcessServiceName = "com.idonamaan.ieb.process-reader";
+const char *IEBRootProcessServiceName = "com.twomee.unplugged.process-reader";
 static id Fail(NSError **error) {
     if (error)
         *error = [NSError errorWithDomain:@"IEBRootProcessProtocol"
