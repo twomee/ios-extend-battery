@@ -9,7 +9,7 @@ from pathlib import Path
 from package_ownership import InvalidPackage, compression, read_ar
 
 ROOT = Path(__file__).resolve().parents[1]
-PREFIX = 'var/jb/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle/'
+PREFIX = 'var/jb/Library/Unplugged/IEBLocalizations.bundle/'
 
 def verify(package):
     files = sorted((ROOT / 'Resources/Localizations').glob('*.lproj/Localizable.strings'))

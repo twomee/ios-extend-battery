@@ -94,7 +94,7 @@ xcrun clang -fprofile-instr-generate -fcoverage-mapping -DIEB_NATIVE_CAPTURE_TES
   tests/NativeCaptureTests.m producerprobe/IEBNativeCapture.m producerprobe/IEBActivityCapture.m Sources/Statistics/IEBNativeJournal.m Sources/Statistics/IEBCycleSummary.m Sources/Statistics/IEBCaptureSnapshot.m \
   Sources/Statistics/IEBActivityEvidence.m Sources/Session/IEBNativePowerWindow.m \
   Sources/Session/IEBSessionStore.m Sources/Session/IEBSessionState.m -o .build/native-capture-tests
-for scenario in bridge throwing clock metadata storage gap-rejected; do
+for scenario in bridge throwing clock metadata storage gap-rejected recovery; do
   LLVM_PROFILE_FILE=".build/native-capture-${scenario}.profraw" .build/native-capture-tests "$scenario"
 done
 
@@ -175,7 +175,7 @@ for root_case in Protocol Transport; do
   xcrun llvm-cov export ".build/root-${root_case}-tests" -instr-profile=".build/root-${root_case}.profdata" -summary-only "$root_coverage" > ".build/root-${root_case}-coverage.json"
   python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["data"][0]["totals"]["lines"]["percent"]; print(f"Root {sys.argv[2]} coverage: {p:.1f}% (minimum 50%)"); raise SystemExit(0 if p>=50 else 1)' ".build/root-${root_case}-coverage.json" "$root_case"
 done
-for root_script in producerprobe/layout/DEBIAN/postinst producerprobe/layout/DEBIAN/prerm; do sh -n "$root_script"; done
+for root_script in producerprobe/layout/DEBIAN/postinst producerprobe/layout/DEBIAN/prerm producerprobe/layout/DEBIAN/postrm; do sh -n "$root_script"; done
 python3 tools/test_root_layout.py
 
 # Freshness metadata must not certify per-app coverage from global watermarks.

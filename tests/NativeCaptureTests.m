@@ -143,6 +143,50 @@ int main(int argc, const char *argv[]) {
                 REQUIRE(![partial[@"source_healthy"] boolValue]);
                 REQUIRE([partial[@"source_failed"] boolValue]);
                 REQUIRE(![partial[@"window"][@"power_complete"] boolValue]);
+                if ([scenario isEqual:@"recovery"]) {
+                    // The writer reopens under a new epoch after the cooldown. The
+                    // interrupted cycle stays incomplete; the next unplug is complete.
+                    NSString *failedEpoch = status[@"writer_epoch"];
+                    atomic_store(&ticks, 200);
+                    IEBSetNativeRecoveryDelayForTesting(0.05);
+                    NSDictionary *recovered = nil;
+                    for (int j = 0; j < 300 && !recovered; j++) {
+                        NSDictionary *next =
+                            [NSDictionary dictionaryWithContentsOfFile:
+                                              [dir stringByAppendingPathComponent:@"native-status.plist"]];
+                        if (next && ![next[@"failed"] boolValue] &&
+                            ![next[@"writer_epoch"] isEqual:failedEpoch])
+                            recovered = next;
+                        else
+                            usleep(10000);
+                    }
+                    REQUIRE(recovered);
+                    REQUIRE([recovered[@"failure_reason"] isEqual:@"none"]);
+                    REQUIRE([recovered[@"error_count"] integerValue] >= 1);
+                    REQUIRE(IEBNativeJournalWriterActive(dir));
+                    NSDictionary *closed = IEBReadNativeJournal(dir, NULL);
+                    REQUIRE([closed[@"window"][@"start"] doubleValue] == 141 && closed[@"window"][@"end"] &&
+                            ![closed[@"window"][@"power_complete"] boolValue]);
+                    // As on a device, the native clock runs ahead of delivered entry dates.
+                    atomic_store(&ticks, 220);
+                    IEBObserveNativePower(@1, D(201));
+                    IEBObserveNativePower(@0, D(210));
+                    REQUIRE(Wait(dir, @"start", 210));
+                    NSDictionary *healthy = nil;
+                    for (int j = 0; j < 200 && !healthy; j++) {
+                        NSDictionary *c = IEBReadCaptureSnapshot(dir, NULL);
+                        if ([c[@"source_healthy"] boolValue] && [c[@"window"][@"power_complete"] boolValue])
+                            healthy = c;
+                        else
+                            usleep(10000);
+                    }
+                    REQUIRE(healthy);
+                    IEBStopNativeCaptureForTesting();
+                    REQUIRE(!IEBNativeJournalWriterActive(dir));
+                    REQUIRE([NSFileManager.defaultManager removeItemAtPath:dir error:NULL]);
+                    puts("PASS native capture recovers under a new epoch after a source failure");
+                    return 0;
+                }
                 IEBStopNativeCaptureForTesting();
                 REQUIRE([NSFileManager.defaultManager removeItemAtPath:dir error:NULL]);
                 puts("PASS native power/activity capture, cycle reset and explicit source failure");

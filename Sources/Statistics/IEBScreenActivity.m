@@ -1,4 +1,5 @@
 #import "IEBScreenActivity.h"
+#import "IEBCycleLimits.h"
 #import <math.h>
 #import <sqlite3.h>
 static id Fail(NSError **e, NSString *message) {
@@ -17,7 +18,7 @@ NSDictionary *IEBScreenActivity(NSArray *points, double start, double end, NSArr
     if (error)
         *error = nil;
     if (![points isKindOfClass:NSArray.class] || !points.count || points.count > 20000 || !isfinite(start) ||
-        !isfinite(end) || start <= 0 || end <= start || end - start > 864000 ||
+        !isfinite(end) || start <= 0 || end <= start || end - start > IEBMaximumCycleSeconds ||
         ![buckets isKindOfClass:NSArray.class] || buckets.count > 96)
         return Fail(error, @"Display state unavailable or invalid range");
     double previous = 0;
@@ -67,7 +68,7 @@ NSDictionary *IEBReadDisplayActivity(NSString *path, double start, double end, N
     if (error)
         *error = nil;
     if (![path isKindOfClass:NSString.class] || !path.isAbsolutePath || !isfinite(start) || !isfinite(end) ||
-        start <= 0 || end <= start || end - start > 864000)
+        start <= 0 || end <= start || end - start > IEBMaximumCycleSeconds)
         return Fail(error, @"Invalid display source request");
     sqlite3 *db = NULL;
     sqlite3_stmt *stmt = NULL;
