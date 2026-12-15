@@ -76,8 +76,7 @@ NSString *IEBLocalizationBundlePathForImage(NSString *imagePath) {
             // An empty prefix is a rootful layout: keep the bundle path absolute.
             return [(range.location
                          ? [imagePath substringToIndex:range.location]
-                         : @"/") stringByAppendingPathComponent:
-                                     @"Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle"];
+                         : @"/") stringByAppendingPathComponent:@"Library/Unplugged/IEBLocalizations.bundle"];
     }
     return nil;
 }
@@ -98,8 +97,8 @@ static IEBLocalizer *SharedLocalizer(void) {
         if (beside)
             [paths addObject:beside];
         [paths addObjectsFromArray:@[
-            @"/var/jb/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle",
-            @"/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle"
+            @"/var/jb/Library/Unplugged/IEBLocalizations.bundle",
+            @"/Library/Unplugged/IEBLocalizations.bundle"
         ]];
         NSBundle *bundle = nil;
         for (NSString *path in paths) {

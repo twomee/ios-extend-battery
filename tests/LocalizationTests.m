@@ -65,7 +65,7 @@ int main(void) {
         C([IEBLocalized(@"MISSING_TEST_KEY", @"Safe English") isEqual:@"Safe English"]);
         C(IEBLanguageIsRTL(@"ar") && IEBLanguageIsRTL(@"he-IL") && IEBLanguageIsRTL(@"iw"));
         C(!IEBLanguageIsRTL(@"en") && !IEBLanguageIsRTL(@"fr") && !IEBLanguageIsRTL(@"../../he"));
-        NSString *suffix = @"/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle";
+        NSString *suffix = @"/Library/Unplugged/IEBLocalizations.bundle";
         C([IEBLocalizationBundlePathForImage(
             @"/var/jb/Library/MobileSubstrate/DynamicLibraries/IEBBatterySettings.dylib")
             isEqual:[@"/var/jb" stringByAppendingString:suffix]]);
