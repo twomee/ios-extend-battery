@@ -440,7 +440,7 @@ static void iebImageAdded(const struct mach_header *mh, intptr_t slide) {
     @try {
         CFBooleanRef flag = NULL;
         if (&CFPreferencesCopyAppValue) {
-            flag = (CFBooleanRef)CFPreferencesCopyAppValue(CFSTR("Debug"), CFSTR("com.idonamaan.iosextendbattery"));
+            flag = (CFBooleanRef)CFPreferencesCopyAppValue(CFSTR("Debug"), CFSTR("com.twomee.iosextendbattery"));
         }
         iebDebugEnabled = (flag && CFBooleanGetValue(flag));
         if (flag) CFRelease(flag);

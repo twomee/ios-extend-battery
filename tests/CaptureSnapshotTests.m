@@ -54,19 +54,64 @@ int main(void) {
         r = IEBReadCaptureSnapshot(dir, &error);
         REQUIRE(r && ![r[@"writer_current"] boolValue] && [r[@"source_failed"] boolValue]);
         status[@"writer_epoch"] = @"fixture";
+        // Regression: the writer saves status only on change and its timers pause
+        // while the device sleeps. An old status from a live writer stays healthy.
         status[@"observed_wall_time"] = @1;
         REQUIRE(Save(status, path));
         r = IEBReadCaptureSnapshot(dir, &error);
-        REQUIRE(r && ![r[@"source_healthy"] boolValue]);
+        REQUIRE(r && [r[@"source_healthy"] boolValue] && [r[@"writer_current"] boolValue]);
+        REQUIRE([r[@"window"][@"effective_end"] doubleValue] == 130 && r[@"clock_offset"] == NSNull.null);
+        // Version 2 publishes the clock offset: an open cycle runs to the reader's
+        // current native time, not only to the last checkpoint.
+        double now = NSDate.date.timeIntervalSince1970;
+        status[@"version"] = @2;
+        status[@"clock_offset"] = @(now - 200);
+        REQUIRE(Save(status, path));
+        r = IEBReadCaptureSnapshot(dir, &error);
+        REQUIRE(r && [r[@"source_healthy"] boolValue]);
+        REQUIRE([r[@"window"][@"effective_end"] doubleValue] >= 200 &&
+                [r[@"window"][@"effective_end"] doubleValue] < 260);
+        REQUIRE([r[@"range"][@"end"] doubleValue] == [r[@"window"][@"effective_end"] doubleValue]);
+        REQUIRE([r[@"clock_offset"] doubleValue] == now - 200);
+        // A selection inside the live extent is accepted.
+        REQUIRE(IEBReadCaptureSelection(dir, 120, 190, &error));
+        // A clock behind the checkpoint never moves the end backwards.
+        status[@"clock_offset"] = @(now - 50);
+        REQUIRE(Save(status, path));
+        r = IEBReadCaptureSnapshot(dir, &error);
+        REQUIRE([r[@"window"][@"effective_end"] doubleValue] == 130);
+        // Failed writers do not extend the cycle.
+        status[@"clock_offset"] = @(now - 200);
+        status[@"failed"] = @YES;
+        REQUIRE(Save(status, path));
+        r = IEBReadCaptureSnapshot(dir, &error);
+        REQUIRE([r[@"window"][@"effective_end"] doubleValue] == 130);
+        status[@"failed"] = @NO;
+        status[@"clock_offset"] = @2e10;
+        REQUIRE(Save(status, path));
+        REQUIRE(!IEBReadCaptureSnapshot(dir, &error) && error);
+        status[@"version"] = @1;
+        status[@"clock_offset"] = @0;
+        REQUIRE(Save(status, path));
+        REQUIRE(!IEBReadCaptureSnapshot(dir, &error) && error);
+        [status removeObjectForKey:@"clock_offset"];
+        // A writer that exited releases its lock: the source is no longer current,
+        // even when its PID has been reused by another process.
+        REQUIRE(Save(status, path) && IEBNativeJournalWriterActive(dir));
+        j = nil;
+        REQUIRE(!IEBNativeJournalWriterActive(dir));
+        r = IEBReadCaptureSnapshot(dir, &error);
+        REQUIRE(r && ![r[@"writer_current"] boolValue] && ![r[@"source_healthy"] boolValue]);
+        REQUIRE([r[@"window"][@"effective_end"] doubleValue] == 130);
         status[@"writer_pid"] = @YES;
         REQUIRE(Save(status, path));
         REQUIRE(!IEBReadCaptureSnapshot(dir, &error) && error);
         REQUIRE(unlink(path.fileSystemRepresentation) == 0 &&
                 symlink("/dev/null", path.fileSystemRepresentation) == 0);
         REQUIRE(!IEBReadCaptureSnapshot(dir, &error) && error);
-        j = nil;
         REQUIRE([NSFileManager.defaultManager removeItemAtPath:dir error:NULL]);
-        puts("PASS native status identity, failure, stale metadata and private file validation");
+        puts("PASS native status identity, failure, lock liveness, live end, clock offset and private file "
+             "validation");
         return 0;
     }
 }

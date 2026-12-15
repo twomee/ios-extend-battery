@@ -12,7 +12,7 @@ static id Seconds(id n) {
 static NSDictionary *Summary(NSDictionary *model, NSDictionary *snapshot) {
     return @{
         @"schema" : @1,
-        @"tweak_version" : @"0.2.24",
+        @"tweak_version" : @"0.2.25",
         @"quality" : IEBDataQuality(model),
         @"process_reader" : IEBProcessReaderStatus(snapshot),
         @"screen_on_seconds" : Seconds(model[@"screen_on"]),

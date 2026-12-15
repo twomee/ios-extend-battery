@@ -15,4 +15,4 @@ The [MIT license](LICENSE) covers this project's original source and documentati
 - **SQLite** is linked as a system library; no separately vendored SQLite source or library is included.
 - **Substrate-compatible injection (`mobilesubstrate`) / the installed jailbreak environment** is supplied separately. The package does not distribute or license a jailbreak, certify its supported firmware, or bundle its implementation.
 
-The binary installer includes the project's MIT license and this notice under `/var/jb/usr/share/doc/com.idonamaan.iebproducerprobe/`. Distributors should retain both. New external code/assets must carry their original license/attribution and be recorded here before inclusion.
+The binary installer includes the project's MIT license and this notice under `/var/jb/usr/share/doc/com.twomee.unplugged/`. Distributors should retain both. New external code/assets must carry their original license/attribution and be recorded here before inclusion.
