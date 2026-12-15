@@ -17,6 +17,8 @@ static double first, last;
 static BOOL installed;
 static atomic_bool observerFailed, ready;
 static atomic_uint pending, dropped;
+// Last saved diagnostic content (without its timestamp): unchanged content is not rewritten.
+static NSDictionary *writtenSummary;
 static NSString *Directory(void) {
 #if IEB_ACTIVITY_CAPTURE_TESTING
     return [NSString stringWithUTF8String:getenv("IEB_ACTIVITY_TEST_DIRECTORY")];
@@ -25,7 +27,7 @@ static NSString *Directory(void) {
 #endif
 }
 static void Flush(void) {
-    NSDictionary *summary = @{
+    NSMutableDictionary *summary = [@{
         @"schema_version" : @1,
         @"writer_pid" : @(getpid()),
         @"native_hook_installed" : @(installed),
@@ -38,10 +40,13 @@ static void Flush(void) {
         @"store_error_count" : @(storeErrors),
         @"earliest_native_start" : @(first),
         @"latest_native_end" : @(last),
-        @"observed_wall_time" : @(NSDate.date.timeIntervalSince1970),
         @"metric_totals" : [totals copy],
         @"feature_ready" : @NO
-    };
+    } mutableCopy];
+    if ([summary isEqual:writtenSummary])
+        return;
+    NSDictionary *content = [summary copy];
+    summary[@"observed_wall_time"] = @(NSDate.date.timeIntervalSince1970);
     NSError *error = nil;
     NSData *data = [NSPropertyListSerialization dataWithPropertyList:summary
                                                               format:NSPropertyListBinaryFormat_v1_0
@@ -55,7 +60,10 @@ static void Flush(void) {
         }
                                             ofItemAtPath:path
                                                    error:&error];
-    if (!ok) {
+    if (ok)
+        writtenSummary = content;
+    else {
+        writtenSummary = nil;
         storeErrors++;
         if (storeErrors == 1)
             NSLog(@"IEB activity diagnostic could not save aggregate evidence");
@@ -66,9 +74,10 @@ static void StartEvidenceTimer(void) {
 #if IEB_ACTIVITY_CAPTURE_TESTING
     uint64_t interval = 20 * NSEC_PER_MSEC;
 #else
-    uint64_t interval = 30 * NSEC_PER_SEC;
+    // Diagnostics only; Flush skips unchanged content, so idle ticks write nothing.
+    uint64_t interval = 300 * NSEC_PER_SEC;
 #endif
-    dispatch_source_set_timer(evidenceTimer, DISPATCH_TIME_NOW, interval, interval / 10);
+    dispatch_source_set_timer(evidenceTimer, DISPATCH_TIME_NOW, interval, interval / 5);
     dispatch_source_set_event_handler(evidenceTimer, ^{
         Flush();
     });

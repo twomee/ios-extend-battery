@@ -1,4 +1,5 @@
 #import "IEBEnergyIntervals.h"
+#import "IEBCycleLimits.h"
 #import <math.h>
 
 static NSNumber *FiniteNumber(id value) {
@@ -19,7 +20,7 @@ NSDictionary *IEBEnergyForWindow(NSArray *rows, double start, double end, NSErro
     if (error)
         *error = nil;
     if (![rows isKindOfClass:[NSArray class]] || rows.count > 500000 || !isfinite(start) || !isfinite(end) ||
-        start <= 0 || end <= start || end - start > 864000)
+        start <= 0 || end <= start || end - start > IEBMaximumCycleSeconds)
         return Failure(error, @"Invalid or oversized interval window");
     NSMutableSet *seen = [NSMutableSet set];
     long double estimate = 0, lower = 0, upper = 0;

@@ -94,7 +94,7 @@ xcrun clang -fprofile-instr-generate -fcoverage-mapping -DIEB_NATIVE_CAPTURE_TES
   tests/NativeCaptureTests.m producerprobe/IEBNativeCapture.m producerprobe/IEBActivityCapture.m Sources/Statistics/IEBNativeJournal.m Sources/Statistics/IEBCycleSummary.m Sources/Statistics/IEBCaptureSnapshot.m \
   Sources/Statistics/IEBActivityEvidence.m Sources/Session/IEBNativePowerWindow.m \
   Sources/Session/IEBSessionStore.m Sources/Session/IEBSessionState.m -o .build/native-capture-tests
-for scenario in bridge throwing clock metadata storage gap-rejected; do
+for scenario in bridge throwing clock metadata storage gap-rejected recovery; do
   LLVM_PROFILE_FILE=".build/native-capture-${scenario}.profraw" .build/native-capture-tests "$scenario"
 done
 

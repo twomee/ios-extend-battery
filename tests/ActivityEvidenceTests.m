@@ -59,8 +59,9 @@ int main(void) {
         REQUIRE(IEBSanitizeActivitySummary(summary, &error) && !error);
         REQUIRE(IEBActivitySummaryIsCurrent(summary, 1030, YES));
         REQUIRE(!IEBActivitySummaryIsCurrent(summary, 1030, NO));
-        REQUIRE(!IEBActivitySummaryIsCurrent(summary, 1066, YES));
-        REQUIRE(!IEBActivitySummaryIsCurrent(summary, 999, YES));
+        REQUIRE(IEBActivitySummaryIsCurrent(summary, 1066, YES));
+        REQUIRE(IEBActivitySummaryIsCurrent(summary, 1000000, YES));
+        REQUIRE(!IEBActivitySummaryIsCurrent(summary, 990, YES));
         REQUIRE(!IEBActivitySummaryIsCurrent(summary, NAN, YES));
         summary[@"private"] = @"secret";
         REQUIRE(!IEBSanitizeActivitySummary(summary, &error) && error);
