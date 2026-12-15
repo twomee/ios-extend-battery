@@ -23,7 +23,7 @@ If your checkout predates the documentation history rewrite, use a fresh clone f
 
 ## Support and validation
 
-- The shipping [version gate](Sources/Compatibility/IEBPlatformSupport.h) requires iOS 17.1.1 (21B91). Device testing used an iPhone 15 Pro with a rootless jailbreak. Other iOS releases and RootHide need device acceptance.
+- The shipping [version gate](Sources/Compatibility/IEBPlatformSupport.h) has two tiers. **Verified**: iOS 17.1.1 (21B91), device-tested on an iPhone 15 Pro with a rootless jailbreak. **Experimental**: release builds of iOS 15 and 16; static firmware metadata for 15.5 (19F77) and 16.4 (20E247) matches every hooked method and ivar, but no device acceptance has been done. Every hook still verifies its class, selector and type encoding at runtime. Promote a version to verified only after the device checklist below. Other iOS 17 releases, 18+, and RootHide need device acceptance.
 - For logic changes, run `sh tools/test.sh`. For language, layout, and light/dark mode, use `sh tools/preview-localizations.sh` with an installed iOS Simulator runtime. Preview data comes from fixtures.
 - For wider OS support, follow the standalone metadata checks in [Compatibility diagnostics](CONTRIBUTING.md#compatibility-diagnostics). Before widening the gate, verify private API behavior on-device, package install and removal, collector startup, unplug detection, tab switching and chart interaction, and whether native accounting reports usable data over a real charge cycle.
 - Battery accounting can arrive after a delay. Preserve the distinction between unavailable readings and a measured zero. Process CPU time is measured separately from battery energy. Keep diagnostic reports and device details out of Git.

@@ -12,7 +12,15 @@ Battery statistics since unplugging, inside Settings → Battery.
 - Cycle history, comparisons and readable diagnostic exports.
 - System-language selection, with English fallback and light/dark appearance.
 
-Requires a rootless jailbreak. Currently supported on **iOS 17.1.1**; tested on iPhone 15 Pro.
+Requires a rootless jailbreak.
+
+| iOS | Status |
+| --- | --- |
+| 17.1.1 (21B91) | **Verified** on iPhone 15 Pro |
+| 15.x and 16.x | **Experimental**: Apple's firmware matches every hooked method, but no device test yet. [Report results](https://github.com/twomee/ios-extend-battery/issues/new) |
+| Other versions | Not supported; the tweak stays inactive |
+
+On any version, each private method is checked before it is hooked; if Apple changed one, that feature stays off instead of crashing Settings.
 System accounting can update with a delay; unavailable measurements are shown explicitly.
 
 [Download the installable package](https://github.com/twomee/ios-extend-battery-release/releases/latest).
