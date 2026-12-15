@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,7 @@ jobs:
         run: THEOS="$GITHUB_WORKSPACE/.build/theos" make -C producerprobe package FINALPACKAGE=1
 
   localization-ui:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -69,7 +69,7 @@ jobs:
           done
 
   localization-additional:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
