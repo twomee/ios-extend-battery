@@ -15,6 +15,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "producerprobe/layout/DEBIAN"
 SERVICE = "com.twomee.unplugged.process-reader"
+COLLECTOR = "launchctl kickstart -k system/com.apple.PerfPowerServices"
 
 
 class InstallScriptTests(unittest.TestCase):
@@ -120,6 +121,55 @@ class InstallScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("launchctl unavailable", result.stderr)
 
+
+    def test_configure_restarts_collector_before_registering_reader(self):
+        # The collector loads only when PerfPowerServices starts; without the
+        # restart, plug and unplug are not recorded until the next reboot.
+        self.roothide(launchctl='[ "$1" = print ] && exit 1; exit 0')
+        self.assertEqual(self.run_script("postinst", "configure").returncode, 0)
+        calls = self.calls()
+        self.assertLess(calls.index(COLLECTOR),
+                        calls.index(f"launchctl bootstrap system /Library/LaunchDaemons/{SERVICE}.plist"))
+
+    def test_collector_restart_falls_back_to_killall(self):
+        self.roothide(launchctl='[ "$1" = kickstart ] && exit 113; [ "$1" = print ] && exit 1; exit 0')
+        self.stub("killall", "exit 0")
+        result = self.run_script("postinst", "configure")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("killall PerfPowerServices", self.calls())
+        self.assertNotIn("could not restart", result.stderr)
+
+    def test_failed_collector_restart_warns_and_still_registers_reader(self):
+        self.roothide(launchctl='[ "$1" = kickstart ] && exit 113; [ "$1" = print ] && exit 1; exit 0')
+        self.stub("killall", "exit 1")
+        result = self.run_script("postinst", "configure")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("could not restart PerfPowerServices", result.stderr)
+        self.assertIn(f"launchctl bootstrap system /Library/LaunchDaemons/{SERVICE}.plist", self.calls())
+
+    def test_postrm_restarts_collector_on_remove_and_purge(self):
+        self.roothide()
+        for action in ("remove", "purge"):
+            self.assertEqual(self.run_script("postrm", action).returncode, 0)
+        self.assertEqual(self.calls().count(COLLECTOR), 2)
+
+    def test_postrm_leaves_collector_alone_on_upgrade(self):
+        self.roothide()
+        for action in ("upgrade", "failed-upgrade", "abort-install", ""):
+            self.assertEqual(self.run_script("postrm", action).returncode, 0)
+        self.assertEqual(self.calls(), [])
+
+    def test_postrm_failure_never_blocks_removal(self):
+        self.roothide(launchctl="exit 5")
+        self.stub("killall", "exit 1")
+        result = self.run_script("postrm", "remove")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("unloads at the next reboot", result.stderr)
+
+    def test_postrm_without_jailbreak_tools_does_not_fail(self):
+        result = self.run_script("postrm", "remove")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("next reboot", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

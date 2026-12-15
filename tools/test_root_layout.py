@@ -9,7 +9,7 @@ assert service["ProgramArguments"] == ["/var/jb/usr/libexec/ieb-process-reader"]
 assert service["MachServices"] == {"com.twomee.unplugged.process-reader": True}
 assert service["RunAtLoad"] is False and service["KeepAlive"] is False
 assert service["EnableTransactions"] is True and service["EnablePressuredExit"] is True
-for name in ("postinst", "prerm"):
+for name in ("postinst", "prerm", "postrm"):
     path = base / "DEBIAN" / name
     script = path.read_text()
     # Maintainer scripts must not abort on errors: the root reader is optional and a

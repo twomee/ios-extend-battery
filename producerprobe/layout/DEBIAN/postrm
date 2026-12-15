@@ -1,0 +1,34 @@
+#!/bin/sh
+# Unloads the battery collector after the package files are removed.
+#
+# The collector stays loaded inside PerfPowerServices until that daemon
+# restarts. Restarting it here, after dpkg deleted the dylib, means removal
+# takes effect without a reboot. Upgrades are handled by the new postinst.
+# A failing postrm blocks removal, so failures are reported, never returned.
+set -u
+collector=com.apple.PerfPowerServices
+
+case "${1:-}" in
+  remove | purge) ;;
+  *) exit 0 ;;
+esac
+
+if command -v jbroot >/dev/null 2>&1; then
+  launchctl_bin=$(command -v launchctl) || launchctl_bin=
+  killall_bin=$(command -v killall) || killall_bin=
+elif [ -x /var/jb/usr/bin/launchctl ]; then
+  launchctl_bin=/var/jb/usr/bin/launchctl
+  killall_bin=/var/jb/usr/bin/killall
+else
+  launchctl_bin=
+  killall_bin=
+fi
+
+if [ -n "$launchctl_bin" ] && "$launchctl_bin" kickstart -k "system/$collector" >/dev/null 2>&1; then
+  :
+elif [ -n "$killall_bin" ] && [ -x "$killall_bin" ] && "$killall_bin" PerfPowerServices >/dev/null 2>&1; then
+  :
+else
+  echo "Unplugged: could not restart PerfPowerServices; the collector unloads at the next reboot." >&2
+fi
+exit 0
