@@ -1,6 +1,6 @@
 # Maintainer guide
 
-Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.24](https://github.com/twomee/ios-extend-battery-release/releases/tag/v0.2.24).
+Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.24](https://github.com/twomee/ios-extend-battery/releases/tag/v0.2.24).
 
 If your checkout predates the documentation history rewrite, use a fresh clone for new contributions. Reapply any local changes on a new branch from the current `main`.
 
@@ -30,7 +30,7 @@ If your checkout predates the documentation history rewrite, use a fresh clone f
 
 ## Open work
 
-1. Triage the [RootHide installation report](https://github.com/twomee/ios-extend-battery-release/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
-2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery-release/pull/22). The required checks must pass before merging.
+1. Triage the [RootHide installation report](https://github.com/twomee/ios-extend-battery/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
+2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery/pull/22). The required checks must pass before merging.
 3. Validate additional iOS versions when jailbroken test devices are available. Keep version claims tied to the evidence for each build.
 4. If package-manager distribution is needed, choose an APT host, then verify source refresh, dependency resolution, installation, and updates in Sileo and Zebra. Keep a GitHub Release for direct downloads.
