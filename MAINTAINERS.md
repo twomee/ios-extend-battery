@@ -34,3 +34,8 @@ If your checkout predates the documentation history rewrite, use a fresh clone f
 2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery/pull/22). The required checks must pass before merging.
 3. Validate additional iOS versions when jailbroken test devices are available. Keep version claims tied to the evidence for each build.
 4. If package-manager distribution is needed, choose an APT host, then verify source refresh, dependency resolution, installation, and updates in Sileo and Zebra. Keep a GitHub Release for direct downloads.
+
+## APT repository (Sileo source)
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `https://twomee.github.io/ios-extend-battery/` whenever a release is published, edited or deleted, and on manual dispatch.
+- It includes only the `com.twomee.unplugged` `.deb` assets of **stable** releases. Pre-releases are excluded so beta builds never become automatic upgrades.
+- [`tools/build_apt_repo.py`](tools/build_apt_repo.py) builds `Packages`, `Release` and `debs/`, and fails instead of publishing a foreign, malformed or duplicate package.
