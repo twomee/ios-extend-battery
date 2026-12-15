@@ -65,6 +65,22 @@ int main(void) {
         C([IEBLocalized(@"MISSING_TEST_KEY", @"Safe English") isEqual:@"Safe English"]);
         C(IEBLanguageIsRTL(@"ar") && IEBLanguageIsRTL(@"he-IL") && IEBLanguageIsRTL(@"iw"));
         C(!IEBLanguageIsRTL(@"en") && !IEBLanguageIsRTL(@"fr") && !IEBLanguageIsRTL(@"../../he"));
+        NSString *suffix = @"/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle";
+        C([IEBLocalizationBundlePathForImage(
+            @"/var/jb/Library/MobileSubstrate/DynamicLibraries/IEBBatterySettings.dylib")
+            isEqual:[@"/var/jb" stringByAppendingString:suffix]]);
+        C([IEBLocalizationBundlePathForImage(
+            @"/private/preboot/X/jb-Y/procursus/usr/lib/TweakInject/IEB.dylib")
+            isEqual:[@"/private/preboot/X/jb-Y/procursus" stringByAppendingString:suffix]]);
+        C([IEBLocalizationBundlePathForImage(
+            @"/var/containers/Bundle/Application/.jbroot-1A2B/usr/lib/TweakInject/"
+            @"IEB.dylib") isEqual:[@"/var/containers/Bundle/Application/"
+                                   @".jbroot-1A2B" stringByAppendingString:suffix]]);
+        C([IEBLocalizationBundlePathForImage(@"/Library/MobileSubstrate/DynamicLibraries/IEB.dylib")
+            isEqual:suffix]);
+        C(!IEBLocalizationBundlePathForImage(@"/usr/lib/libobjc.A.dylib"));
+        C(!IEBLocalizationBundlePathForImage(nil));
+        C(!IEBLocalizationBundlePathForImage((NSString *)@1));
         puts("PASS real bundle language precedence, aliases, scripts, key fallback and missing resources");
     }
     return 0;

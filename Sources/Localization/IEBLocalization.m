@@ -1,4 +1,5 @@
 #import "IEBLocalization.h"
+#import <dlfcn.h>
 static NSString *LanguageCode(id input) {
     if (![input isKindOfClass:NSString.class] || ![input length])
         return nil;
@@ -66,15 +67,40 @@ static NSString *LanguageCode(id input) {
     return _tables[chosen][key] ?: _tables[@"en"][key] ?: fallback ?: key;
 }
 @end
+NSString *IEBLocalizationBundlePathForImage(NSString *imagePath) {
+    if (![imagePath isKindOfClass:NSString.class])
+        return nil;
+    for (NSString *marker in @[ @"/Library/MobileSubstrate/DynamicLibraries/", @"/usr/lib/TweakInject/" ]) {
+        NSRange range = [imagePath rangeOfString:marker options:NSBackwardsSearch];
+        if (range.location != NSNotFound)
+            // An empty prefix is a rootful layout: keep the bundle path absolute.
+            return [(range.location
+                         ? [imagePath substringToIndex:range.location]
+                         : @"/") stringByAppendingPathComponent:
+                                     @"Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle"];
+    }
+    return nil;
+}
+static NSString *OwnImageBundlePath(void) {
+    Dl_info info;
+    if (!dladdr((const void *)&IEBLocalizationBundlePathForImage, &info) || !info.dli_fname)
+        return nil;
+    return IEBLocalizationBundlePathForImage([NSString stringWithUTF8String:info.dli_fname]);
+}
 static IEBLocalizer *SharedLocalizer(void) {
     static IEBLocalizer *localizer;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSArray *paths = @[
-            [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"IEBLocalizations.bundle"],
+        NSMutableArray *paths =
+            [NSMutableArray arrayWithObject:[NSBundle.mainBundle.bundlePath
+                                                stringByAppendingPathComponent:@"IEBLocalizations.bundle"]];
+        NSString *beside = OwnImageBundlePath();
+        if (beside)
+            [paths addObject:beside];
+        [paths addObjectsFromArray:@[
             @"/var/jb/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle",
             @"/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle"
-        ];
+        ]];
         NSBundle *bundle = nil;
         for (NSString *path in paths) {
             NSBundle *candidate = [NSBundle bundleWithPath:path];
