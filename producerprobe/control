@@ -7,6 +7,4 @@ Maintainer: twomee <twomee@users.noreply.github.com>
 Author: twomee
 Section: Tweaks
 Depends: mobilesubstrate
-Conflicts: com.idonamaan.iebproducerprobe
-Replaces: com.idonamaan.iebproducerprobe
 License: MIT

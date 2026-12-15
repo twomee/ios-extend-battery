@@ -7,8 +7,6 @@
 # half-installed in the package manager.
 set -u
 service=com.twomee.unplugged.process-reader
-# Label used before the package was renamed (0.2.24 and earlier).
-legacy_service=com.idonamaan.ieb.process-reader
 
 warn() {
   echo "Unplugged: $1; process details will use the limited reader." >&2
@@ -39,11 +37,9 @@ if [ -z "$launchctl_bin" ] || [ -z "$reader" ]; then
   exit 0
 fi
 
-for label in "$legacy_service" "$service"; do
-  if "$launchctl_bin" print "system/$label" >/dev/null 2>&1; then
-    "$launchctl_bin" bootout "system/$label" || warn "could not stop the previous root reader"
-  fi
-done
+if "$launchctl_bin" print "system/$service" >/dev/null 2>&1; then
+  "$launchctl_bin" bootout "system/$service" || warn "could not stop the previous root reader"
+fi
 if ! "$launchctl_bin" bootstrap system "$plist"; then
   warn "could not register the root reader"
   exit 0
