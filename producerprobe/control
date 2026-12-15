@@ -1,6 +1,6 @@
 Package: com.idonamaan.iebproducerprobe
 Name: IEB Since Unplugged Preview
-Version: 0.2.24
+Version: 0.3.0~beta1
 Architecture: iphoneos-arm64
 Description: Multilingual since-unplug battery statistics. Verified on iOS 17.1.1 (21B91); experimental on iOS 15 and 16
 Maintainer: idonamaan <idonamaan@users.noreply.github.com>
