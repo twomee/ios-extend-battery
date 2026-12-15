@@ -1,4 +1,5 @@
 #import "IEBEnergyIntervalReader.h"
+#import "IEBCycleLimits.h"
 #import <math.h>
 #import <sqlite3.h>
 #import <time.h>
@@ -21,7 +22,8 @@ static NSDictionary *ReadEnergy(NSString *path, double start, double end, BOOL e
         *error = nil;
     if (![path isKindOfClass:[NSString class]] || !path.isAbsolutePath ||
         [path rangeOfString:[NSString stringWithFormat:@"%C", (unichar)0]].location != NSNotFound ||
-        !isfinite(start) || !isfinite(end) || start <= 0 || end <= start || end - start > 864000) {
+        !isfinite(start) || !isfinite(end) || start <= 0 || end <= start ||
+        end - start > IEBMaximumCycleSeconds) {
         ReadError(error, @"Invalid database path or interval window");
         return nil;
     }
@@ -180,7 +182,8 @@ static NSArray *ReadLevels(NSString *path, double start, double end, NSError **e
         *error = nil;
     if (![path isKindOfClass:NSString.class] || !path.isAbsolutePath ||
         [path rangeOfString:[NSString stringWithFormat:@"%C", (unichar)0]].location != NSNotFound ||
-        !isfinite(start) || !isfinite(end) || start <= 0 || end <= start || end - start > 864000) {
+        !isfinite(start) || !isfinite(end) || start <= 0 || end <= start ||
+        end - start > IEBMaximumCycleSeconds) {
         ReadError(error, @"Invalid battery-level window");
         return nil;
     }

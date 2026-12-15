@@ -1,6 +1,6 @@
-# iOSExtendBattery
+# Unplugged
 
-<img src="assets/branding/iebattery-logo.png" alt="iOSExtendBattery logo" width="160">
+<img src="assets/branding/iebattery-logo.png" alt="Unplugged logo" width="160">
 
 Battery statistics since unplugging, inside Settings → Battery.
 
@@ -23,7 +23,13 @@ Requires a rootless jailbreak.
 On any version, each private method is checked before it is hooked; if Apple changed one, that feature stays off instead of crashing Settings.
 System accounting can update with a delay; unavailable measurements are shown explicitly.
 
-[Download the installable package](https://github.com/twomee/ios-extend-battery-release/releases/latest).
+## Install
+
+**Sileo or Zebra (recommended, gets updates):** add the source `https://twomee.github.io/ios-extend-battery/`, or open [this link](https://twomee.github.io/ios-extend-battery/) on your iPhone and tap **Add to Sileo**. Then search for **Unplugged**.
+
+**Manual:** [download the `.deb`](https://github.com/twomee/ios-extend-battery/releases/latest) and open it in Filza or Sileo.
+
+If you installed the old *IEB Since Unplugged Preview* package from a file, remove it first, then install Unplugged.
 
 ## Build
 

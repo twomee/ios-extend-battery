@@ -1,13 +1,13 @@
 # Maintainer guide
 
-Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.24](https://github.com/twomee/ios-extend-battery-release/releases/tag/v0.2.24).
+Start from the public repository's `main` and read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. iOSExtendBattery adds a **Since Unplugged** view to Settings → Battery. The current release is [v0.2.25](https://github.com/twomee/ios-extend-battery/releases/tag/v0.2.25).
 
 If your checkout predates the documentation history rewrite, use a fresh clone for new contributions. Reapply any local changes on a new branch from the current `main`.
 
 ## Build and release
 
 - Build the shipping rootless package from [producerprobe](producerprobe/Makefile) using `THEOS="$HOME/theos" make -C producerprobe package FINALPACKAGE=1`. The [top-level Makefile](Makefile) builds the historical prototype.
-- The release package is `com.idonamaan.iebproducerprobe`, architecture `iphoneos-arm64`. Set the package version in [producerprobe/control](producerprobe/control) and keep the version in [IEBDiagnosticReport.m](Sources/Diagnostics/IEBDiagnosticReport.m) in sync.
+- The release package is `com.twomee.unplugged` (display name **Unplugged**). Up to 0.2.24 it had a different package ID; there is no automatic migration, so users remove the old package before installing (see README). It ships as architecture `iphoneos-arm64`. Set the package version in [producerprobe/control](producerprobe/control) and keep the version in [IEBDiagnosticReport.m](Sources/Diagnostics/IEBDiagnosticReport.m) in sync.
 - Attach the built `.deb` to a GitHub Release tagged at the source revision and verify the asset checksum before sharing the download. Builds verify archive ownership, license files, and localization resources. The public download currently uses GitHub Releases. An APT source for Sileo or Zebra is a separate distribution task.
 
 ## Source map
@@ -30,7 +30,12 @@ If your checkout predates the documentation history rewrite, use a fresh clone f
 
 ## Open work
 
-1. Triage the [RootHide installation report](https://github.com/twomee/ios-extend-battery-release/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
-2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery-release/pull/22). The required checks must pass before merging.
+1. Triage the [RootHide installation report](https://github.com/twomee/ios-extend-battery/issues/23). Obtain the exact installation error and environment before changing package requirements or installation scripts.
+2. Validate the [clang-format update](https://github.com/twomee/ios-extend-battery/pull/22). The required checks must pass before merging.
 3. Validate additional iOS versions when jailbroken test devices are available. Keep version claims tied to the evidence for each build.
 4. If package-manager distribution is needed, choose an APT host, then verify source refresh, dependency resolution, installation, and updates in Sileo and Zebra. Keep a GitHub Release for direct downloads.
+
+## APT repository (Sileo source)
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes `https://twomee.github.io/ios-extend-battery/` whenever a release is published, edited or deleted, and on manual dispatch.
+- It includes only the `com.twomee.unplugged` `.deb` assets of **stable** releases. Pre-releases are excluded so beta builds never become automatic upgrades.
+- [`tools/build_apt_repo.py`](tools/build_apt_repo.py) builds `Packages`, `Release` and `debs/`, and fails instead of publishing a foreign, malformed or duplicate package.

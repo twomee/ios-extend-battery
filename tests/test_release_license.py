@@ -25,7 +25,7 @@ def package(license_content=None, include_notice=True, duplicate=False, symlink=
         if duplicate:
             items.append(items[0])
         for name, content in items:
-            member = tarfile.TarInfo("./var/jb/usr/share/doc/com.idonamaan.iebproducerprobe/" + name)
+            member = tarfile.TarInfo("./var/jb/usr/share/doc/com.twomee.unplugged/" + name)
             if symlink and name == "copyright":
                 member.type, member.linkname = tarfile.SYMTYPE, "/tmp/elsewhere"
                 archive.addfile(member)

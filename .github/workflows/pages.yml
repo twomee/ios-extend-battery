@@ -1,0 +1,62 @@
+name: APT repository
+# Publishes https://twomee.github.io/ios-extend-battery/ as a Sileo/Zebra source.
+# Only stable (non-pre-release) GitHub Releases are included, so beta builds
+# never reach users as automatic upgrades. Release events run the workflow from
+# the tagged commit, so older tags without this file are covered by the push and
+# manual triggers, which rebuild from main.
+on:
+  release:
+    types: [published, edited, deleted]
+  push:
+    branches: [main]
+    paths: [.github/workflows/pages.yml, tools/build_apt_repo.py, assets/branding/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO_URL: https://twomee.github.io/ios-extend-battery/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download stable release packages
+        run: |
+          set -eu
+          mkdir -p .build/debs
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases -L 200 \
+            --json tagName --jq '.[].tagName' > .build/tags
+          while read -r tag; do
+            assets=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            if printf '%s\n' "$assets" | grep -q '^com\.twomee\.unplugged_.*_iphoneos-arm64\.deb$'; then
+              gh release download "$tag" -R "$GITHUB_REPOSITORY" \
+                --pattern 'com.twomee.unplugged_*_iphoneos-arm64.deb' --dir ".build/debs/$tag"
+            fi
+          done < .build/tags
+          find .build/debs -name '*.deb' -exec mv {} .build/debs/ \;
+      - name: Build repository
+        run: |
+          python3 tools/build_apt_repo.py --debs .build/debs --out .build/site \
+            --icon assets/branding/iebattery-logo.png --url "$REPO_URL"
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: .build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

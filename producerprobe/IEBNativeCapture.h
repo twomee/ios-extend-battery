@@ -7,5 +7,6 @@ void IEBObserveNativeActivity(NSDictionary *entry, NSDate *start, NSDate *end);
 void IEBObserveNativeActivityEntry(id entry, NSDate *start, NSDate *end);
 
 #if IEB_NATIVE_CAPTURE_TESTING
+void IEBSetNativeRecoveryDelayForTesting(double seconds);
 void IEBStopNativeCaptureForTesting(void);
 #endif

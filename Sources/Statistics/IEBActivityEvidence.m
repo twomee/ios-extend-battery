@@ -127,6 +127,8 @@ BOOL IEBActivitySummaryIsCurrent(NSDictionary *summary, double now, BOOL writerE
     id observed = summary[@"observed_wall_time"];
     if (!ValidNumber(observed))
         return NO;
-    double age = now - [observed doubleValue];
-    return age >= 0 && age <= 65;
+    // The collector rewrites the summary only when it changes, so its age says
+    // nothing about liveness; the caller's writer check does. Reject only
+    // timestamps from the future (beyond small clock skew).
+    return [observed doubleValue] <= now + 5;
 }

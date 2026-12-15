@@ -182,7 +182,7 @@ NSDictionary *IEBStatisticsModel(NSDictionary *capture, NSDictionary *source, NS
         @"apps" : apps,
         @"range" : range,
         @"window" : window,
-        @"clock_offset" : NSNull.null,
+        @"clock_offset" : Number(capture[@"clock_offset"]) ? capture[@"clock_offset"] : NSNull.null,
         @"activity_latest_end" : activityEnd ?: NSNull.null,
         @"activity_pending_seconds" : @(pending),
         @"statistics_pending" : @(pending > 1 || retentionIncomplete),

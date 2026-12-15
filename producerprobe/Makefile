@@ -21,16 +21,17 @@ ieb-process-reader_FRAMEWORKS = Foundation
 ieb-process-reader_INSTALL_PATH = /usr/libexec
 include $(THEOS_MAKE_PATH)/tool.mk
 after-stage::
-	@python3 "$(THEOS_PROJECT_DIR)/../tools/build-localizations.py" "$(THEOS_STAGING_DIR)/Library/Application Support/iOSExtendBattery/IEBLocalizations.bundle"
-	@mkdir -p "$(THEOS_STAGING_DIR)/usr/share/doc/com.idonamaan.iebproducerprobe"
-	@cp "$(THEOS_PROJECT_DIR)/../LICENSE" "$(THEOS_STAGING_DIR)/usr/share/doc/com.idonamaan.iebproducerprobe/copyright"
-	@cp "$(THEOS_PROJECT_DIR)/../THIRD_PARTY_NOTICES.md" "$(THEOS_STAGING_DIR)/usr/share/doc/com.idonamaan.iebproducerprobe/THIRD_PARTY_NOTICES.md"
-	@chmod 644 "$(THEOS_STAGING_DIR)/usr/share/doc/com.idonamaan.iebproducerprobe/"*
+	@python3 "$(THEOS_PROJECT_DIR)/../tools/build-localizations.py" "$(THEOS_STAGING_DIR)/Library/Unplugged/IEBLocalizations.bundle"
+	@mkdir -p "$(THEOS_STAGING_DIR)/usr/share/doc/com.twomee.unplugged"
+	@cp "$(THEOS_PROJECT_DIR)/../LICENSE" "$(THEOS_STAGING_DIR)/usr/share/doc/com.twomee.unplugged/copyright"
+	@cp "$(THEOS_PROJECT_DIR)/../THIRD_PARTY_NOTICES.md" "$(THEOS_STAGING_DIR)/usr/share/doc/com.twomee.unplugged/THIRD_PARTY_NOTICES.md"
+	@chmod 644 "$(THEOS_STAGING_DIR)/usr/share/doc/com.twomee.unplugged/"*
 	@chmod 755 "$(THEOS_STAGING_DIR)/usr/libexec/ieb-process-reader"
-	@chmod 644 "$(THEOS_STAGING_DIR)/Library/LaunchDaemons/com.idonamaan.ieb.process-reader.plist"
+	@chmod 644 "$(THEOS_STAGING_DIR)/Library/LaunchDaemons/com.twomee.unplugged.process-reader.plist"
 	@chmod 644 "$(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries/IEBProducerProbe.plist" "$(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries/IEBBatterySettings.plist"
 after-package::
 	@python3 ../tools/package_ownership.py "$(_THEOS_DEB_PACKAGE_FILENAME)"
 	@python3 ../tools/package_ownership.py --check "$(_THEOS_DEB_PACKAGE_FILENAME)"
 	@python3 "$(THEOS_PROJECT_DIR)/../tools/verify_release_license.py" "$(_THEOS_DEB_PACKAGE_FILENAME)"
 	@python3 "$(THEOS_PROJECT_DIR)/../tools/verify_localization_package.py" "$(_THEOS_DEB_PACKAGE_FILENAME)"
+	@python3 "$(THEOS_PROJECT_DIR)/../tools/verify_package_format.py" "$(_THEOS_DEB_PACKAGE_FILENAME)"

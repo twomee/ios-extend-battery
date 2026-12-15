@@ -4,7 +4,6 @@
 #import <errno.h>
 #import <fcntl.h>
 #import <math.h>
-#import <signal.h>
 #import <sys/stat.h>
 #import <unistd.h>
 static id Fail(NSError **error, NSString *message) {
@@ -55,7 +54,10 @@ static NSDictionary *Status(NSString *directory, NSError **error) {
                                                        options:NSPropertyListImmutable
                                                         format:NULL
                                                          error:error];
-    if (![raw isKindOfClass:NSDictionary.class] || [raw count] != 8)
+    // Version 1 comes from collectors that predate the clock offset and keep
+    // running until the daemon reloads; version 2 adds clock_offset.
+    if (![raw isKindOfClass:NSDictionary.class] || !(([raw[@"version"] isEqual:@1] && [raw count] == 8) ||
+                                                     ([raw[@"version"] isEqual:@2] && [raw count] == 9)))
         return Fail(error, @"Invalid native writer status shape");
     NSDictionary *s = raw;
     if (![@[
@@ -63,8 +65,8 @@ static NSDictionary *Status(NSString *directory, NSError **error) {
             @"native-clock", @"journal-checkpoint", @"journal-write", @"native-power", @"native-activity"
         ] containsObject:s[@"failure_reason"]])
         return Fail(error, @"Unknown native writer failure reason");
-    if (!Number(s[@"version"]) || ![s[@"version"] isEqual:@1] || !Number(s[@"writer_pid"]) ||
-        [s[@"writer_pid"] doubleValue] < 1 || [s[@"writer_pid"] doubleValue] > INT_MAX ||
+    if (!Number(s[@"version"]) || !Number(s[@"writer_pid"]) || [s[@"writer_pid"] doubleValue] < 1 ||
+        [s[@"writer_pid"] doubleValue] > INT_MAX ||
         [s[@"writer_pid"] doubleValue] != floor([s[@"writer_pid"] doubleValue]) ||
         !Number(s[@"observed_wall_time"]) || [s[@"observed_wall_time"] doubleValue] <= 0 ||
         !Number(s[@"error_count"]) || [s[@"error_count"] doubleValue] < 0 ||
@@ -81,6 +83,9 @@ static NSDictionary *Status(NSString *directory, NSError **error) {
     }
     if ([s[@"feature_ready"] boolValue])
         return Fail(error, @"Source candidate cannot certify feature readiness");
+    // Wall minus native clock; bounded to reject corrupt values (about 300 years).
+    if (s[@"clock_offset"] && (!Number(s[@"clock_offset"]) || fabs([s[@"clock_offset"] doubleValue]) > 1e10))
+        return Fail(error, @"Invalid native clock offset");
     return s;
 }
 static NSDictionary *Capture(NSString *directory, double start, double end, NSError **error) {
@@ -89,20 +94,26 @@ static NSDictionary *Capture(NSString *directory, double start, double end, NSEr
     NSDictionary *status = Status(directory, error);
     if (!status)
         return nil;
-    NSDictionary *journal = start || end ? IEBReadNativeJournalSelection(directory, start, end, error)
-                                         : IEBReadNativeJournal(directory, error);
+    // Liveness comes from the writer's kernel-held lock, not from how recently it
+    // wrote: the writer saves status only on change, and its timers pause in sleep.
+    BOOL active = IEBNativeJournalWriterActive(directory);
+    id offset = status[@"clock_offset"];
+    double liveEnd = active && ![status[@"failed"] boolValue] && Number(offset)
+                         ? NSDate.date.timeIntervalSince1970 - [offset doubleValue]
+                         : 0;
+    NSDictionary *journal =
+        IEBReadNativeJournalLive(directory, start, end, liveEnd, status[@"writer_epoch"], error);
     if (!journal)
         return nil;
-    double age = NSDate.date.timeIntervalSince1970 - [status[@"observed_wall_time"] doubleValue];
-    BOOL current = [status[@"writer_epoch"] isEqual:journal[@"writer_epoch"]] &&
-                   [status[@"writer_pid"] isEqual:journal[@"writer_pid"]] && age >= 0 && age <= 65 &&
-                   kill([status[@"writer_pid"] intValue], 0) == 0;
+    BOOL current = active && [status[@"writer_epoch"] isEqual:journal[@"writer_epoch"]] &&
+                   [status[@"writer_pid"] isEqual:journal[@"writer_pid"]];
     BOOL failed = [journal[@"source_failed"] boolValue] || [status[@"failed"] boolValue] || !current;
     NSMutableDictionary *result = [journal mutableCopy];
     result[@"writer_current"] = @(current);
     result[@"source_healthy"] = @(!failed);
     result[@"failure_reason"] = status[@"failure_reason"];
     result[@"source_failed"] = @(failed);
+    result[@"clock_offset"] = Number(offset) ? offset : NSNull.null;
     if (failed && !journal[@"window"][@"end"]) {
         NSMutableDictionary *window = [journal[@"window"] mutableCopy];
         window[@"power_complete"] = @NO;

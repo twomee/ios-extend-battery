@@ -81,6 +81,26 @@ static int Lock(NSString *directory, NSError **error) {
     }
     return fd;
 }
+BOOL IEBNativeJournalWriterActive(NSString *directory) {
+    if (![directory isKindOfClass:NSString.class] || !IEBValidateSessionDirectory(directory, NULL))
+        return NO;
+    NSString *path = [directory stringByAppendingPathComponent:@"native-journal.lock"];
+    int fd = open(path.fileSystemRepresentation, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0)
+        return NO;
+    struct stat sb;
+    BOOL active = NO;
+    if (fstat(fd, &sb) == 0 && S_ISREG(sb.st_mode) && sb.st_uid == getuid() && sb.st_nlink == 1) {
+        // A shared lock is refused only while the writer holds its exclusive lock.
+        // Release at once so a restarting writer is not kept out.
+        if (flock(fd, LOCK_SH | LOCK_NB) == 0)
+            flock(fd, LOCK_UN);
+        else
+            active = errno == EWOULDBLOCK;
+    }
+    close(fd);
+    return active;
+}
 static sqlite3 *Open(NSString *directory, BOOL write, NSError **error) {
     if (!IEBValidateSessionDirectory(directory, error))
         return NULL;
@@ -564,6 +584,9 @@ static BOOL PreserveCheckpoint(sqlite3 *db, sqlite3_int64 *added, NSError **erro
         _activityRows++;
     return ok;
 }
+- (BOOL)hasOpenWindow {
+    return _windowStart > 0 && _power == 0;
+}
 - (BOOL)checkpointAtNativeTime:(double)time error:(NSError **)error {
     if (!Date(time) || time < _lastPowerTime)
         return Fail(error, @"Invalid native checkpoint");
@@ -580,7 +603,7 @@ static BOOL PreserveCheckpoint(sqlite3 *db, sqlite3_int64 *added, NSError **erro
 @end
 
 static NSDictionary *ReadJournal(NSString *directory, double selectedStart, double selectedEnd,
-                                 NSError **error, sqlite3 *snapshot) {
+                                 double liveEnd, NSString *liveEpoch, NSError **error, sqlite3 *snapshot) {
     if (error)
         *error = nil;
     BOOL selected = selectedStart != 0 || selectedEnd != 0;
@@ -671,6 +694,11 @@ static NSDictionary *ReadJournal(NSString *directory, double selectedStart, doub
         goto commit;
     }
     double a = [window[@"start"] doubleValue], b = window[@"end"] ? [window[@"end"] doubleValue] : checkpoint;
+    // A live, healthy writer has observed the open cycle up to now, not only up to
+    // its last checkpoint. Never move before recorded events.
+    if (!window[@"end"] && !failed && isfinite(liveEnd) && liveEnd > b && [liveEpoch isEqual:writerEpoch] &&
+        [window[@"epoch"] isEqual:writerEpoch])
+        b = liveEnd;
     if (!ValidBounds(db, window[@"epoch"], error)) {
         result = nil;
         goto done;
@@ -859,14 +887,22 @@ done:
 }
 
 NSDictionary *IEBReadNativeJournal(NSString *directory, NSError **error) {
-    return ReadJournal(directory, 0, 0, error, NULL);
+    return ReadJournal(directory, 0, 0, 0, nil, error, NULL);
+}
+NSDictionary *IEBReadNativeJournalLive(NSString *directory, double start, double end, double liveEnd,
+                                       NSString *liveEpoch, NSError **error) {
+    if ((start != 0 || end != 0) && (start == 0 || end == 0)) {
+        Fail(error, @"Invalid empty selection");
+        return nil;
+    }
+    return ReadJournal(directory, start, end, liveEnd, liveEpoch, error, NULL);
 }
 NSDictionary *IEBReadNativeJournalSelection(NSString *directory, double start, double end, NSError **error) {
     if (start == 0 && end == 0) {
         Fail(error, @"Invalid empty selection");
         return nil;
     }
-    return ReadJournal(directory, start, end, error, NULL);
+    return ReadJournal(directory, start, end, 0, nil, error, NULL);
 }
 
 NSArray<NSDictionary *> *IEBReadNativeCycleHistory(NSString *directory, NSError **error) {
@@ -881,7 +917,7 @@ NSArray<NSDictionary *> *IEBReadNativeCycleHistory(NSString *directory, NSError 
     NSArray *saved = nil;
     // Current closure and archived summaries must come from the same WAL snapshot.
     if (isfinite(deadline) && SQL(db, @"BEGIN", @[], &readError)) {
-        NSDictionary *capture = ReadJournal(directory, 0, 0, &readError, db);
+        NSDictionary *capture = ReadJournal(directory, 0, 0, 0, nil, &readError, db);
         current = capture ? IEBSummarizeClosedCycle(capture, &readError) : nil;
         sqlite3_progress_handler(db, 1000, Expired, &deadline);
         if (capture && !readError)

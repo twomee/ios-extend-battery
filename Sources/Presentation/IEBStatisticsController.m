@@ -207,7 +207,7 @@ static double ChartValue(id value) { return [value isKindOfClass:NSNumber.class]
     if (self) {
         _loader = [loader copy];
         _catalogProvider = [provider copy];
-        _queue = dispatch_queue_create("com.idonamaan.ieb.settings-loader", DISPATCH_QUEUE_SERIAL);
+        _queue = dispatch_queue_create("com.twomee.unplugged.settings-loader", DISPATCH_QUEUE_SERIAL);
     }
     return self;
 }

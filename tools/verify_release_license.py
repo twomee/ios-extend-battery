@@ -18,7 +18,7 @@ def verify(package, project_root):
         "copyright": project_root / "LICENSE",
         "THIRD_PARTY_NOTICES.md": project_root / "THIRD_PARTY_NOTICES.md",
     }
-    prefix = "var/jb/usr/share/doc/com.idonamaan.iebproducerprobe/"
+    prefix = "var/jb/usr/share/doc/com.twomee.unplugged/"
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
         matches = {}
         for member in archive:
