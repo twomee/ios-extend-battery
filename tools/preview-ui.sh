@@ -60,9 +60,13 @@ source=pathlib.Path(sys.argv[1])
 language, appearance = sys.argv[2:]
 target=pathlib.Path('.build/preview') / f'results-{language}-{appearance}'
 target.mkdir(exist_ok=True)
-for _ in range(30):
+# A cold simulator on a shared CI runner can take well over 30 s to launch
+# the preview and finish its checks; wait up to 2 minutes, then fail clearly.
+for _ in range(120):
     if (source/'qa.plist').exists(): break
     time.sleep(1)
+else:
+    sys.exit(f'Preview app wrote no results within 120 s ({language}, {appearance}); see the simulator log.')
 with (source/'qa.plist').open('rb') as f: qa=plistlib.load(f)
 print(qa)
 for name in ('preview.png','apps.png','details.png','panel.png','panel-scrolled.png','processes.png','history.png','comparison.png','qa.plist'): shutil.copyfile(source/name,target/name)
