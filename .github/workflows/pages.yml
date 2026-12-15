@@ -1,5 +1,5 @@
 name: APT repository
-# Publishes https://twomee.github.io/ios-extend-battery/ as a Sileo/Zebra source.
+# Publishes https://twomee.github.io/unplugged/ as a Sileo/Zebra source.
 # Only stable (non-pre-release) GitHub Releases are included, so beta builds
 # never reach users as automatic upgrades. Release events run the workflow from
 # the tagged commit, so older tags without this file are covered by the push and
@@ -22,7 +22,8 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
-      REPO_URL: https://twomee.github.io/ios-extend-battery/
+      # Derived from the repository, so a rename cannot leave a stale source URL.
+      REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Download stable release packages

@@ -102,10 +102,10 @@ class BuildAptRepoTests(unittest.TestCase):
     def test_icon_and_index_page(self):
         icon = self.root / "icon.png"
         icon.write_bytes(b"\x89PNG")
-        self.build(icon=icon, url="https://twomee.github.io/ios-extend-battery/")
+        self.build(icon=icon, url="https://twomee.github.io/unplugged/")
         self.assertEqual((self.out / "CydiaIcon.png").read_bytes(), b"\x89PNG")
         page = (self.out / "index.html").read_text()
-        self.assertIn('href="sileo://source/https://twomee.github.io/ios-extend-battery/"', page)
+        self.assertIn('href="sileo://source/https://twomee.github.io/unplugged/"', page)
 
     def test_index_page_escapes_url(self):
         self.build(url='https://x/"><script>')
