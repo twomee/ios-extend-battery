@@ -12,7 +12,15 @@ Battery statistics since unplugging, inside Settings → Battery.
 - Cycle history, comparisons and readable diagnostic exports.
 - System-language selection, with English fallback and light/dark appearance.
 
-Requires a rootless jailbreak. Currently supported on **iOS 17.1.1**; tested on iPhone 15 Pro.
+Requires a rootless jailbreak.
+
+| iOS | Status |
+| --- | --- |
+| 17.1.1 (21B91) | **Verified** on iPhone 15 Pro |
+| 15.x and 16.x | **Experimental**: Apple's firmware matches every hooked method, but no device test yet. [Report results](https://github.com/twomee/ios-extend-battery/issues/new) |
+| Other versions | Not supported; the tweak stays inactive |
+
+On any version, each private method is checked before it is hooked; if Apple changed one, that feature stays off instead of crashing Settings.
 System accounting can update with a delay; unavailable measurements are shown explicitly.
 
 ## Install
@@ -22,6 +30,8 @@ System accounting can update with a delay; unavailable measurements are shown ex
 **Manual:** [download the `.deb`](https://github.com/twomee/unplugged/releases/latest) and open it in Filza or Sileo.
 
 If you installed the old *IEB Since Unplugged Preview* package from a file, remove it first, then install Unplugged.
+
+**iOS 15 and 16 (experimental):** these builds are published as GitHub **pre-releases** and are not in the Sileo source. Download the `.deb` from the newest [pre-release](https://github.com/twomee/ios-extend-battery/releases) and open it in Sileo or Filza.
 
 ## Build
 

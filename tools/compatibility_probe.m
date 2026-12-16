@@ -246,6 +246,9 @@ int main(int argc, const char *argv[]) {
                 @"os_build" : version[@"ProductBuildVersion"] ?: (id)NSNull.null,
                 @"shipping_gate_accepts_version" :
                     @(IEBPlatformIsSupported(version[@"ProductVersion"], version[@"ProductBuildVersion"])),
+                @"shipping_gate_level" :
+                    @[ @"unsupported", @"experimental", @"verified" ][(NSUInteger)IEBPlatformSupport(
+                        version[@"ProductVersion"], version[@"ProductBuildVersion"])],
                 @"target_methods_invoked" : @NO,
                 @"history_queried" : @NO,
                 @"hooks_installed" : @NO,

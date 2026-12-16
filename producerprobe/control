@@ -1,10 +1,10 @@
 Package: com.twomee.unplugged
 Name: Unplugged
-Version: 0.2.25
+Version: 0.3.0~beta1
 Architecture: iphoneos-arm64
-Description: Multilingual since-unplug battery statistics for iOS 17.1.1 (21B91); experimental native accounting
+Description: Multilingual since-unplug battery statistics. Verified on iOS 17.1.1 (21B91); experimental on iOS 15 and 16
 Maintainer: twomee <twomee@users.noreply.github.com>
 Author: twomee
 Section: Tweaks
-Depends: mobilesubstrate
+Depends: mobilesubstrate, firmware (>= 15.0)
 License: MIT

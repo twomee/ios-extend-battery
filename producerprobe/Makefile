@@ -1,5 +1,7 @@
 export ARCHS = arm64 arm64e
-export TARGET = iphone:clang::17.0
+# iOS 15 deployment minimum: the runtime gate and per-method ABI checks decide
+# where hooks install. A 17.0 minimum made dyld refuse to load on iOS 15/16.
+export TARGET = iphone:clang::15.0
 export THEOS_PACKAGE_SCHEME = rootless
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = IEBProducerProbe IEBBatterySettings
