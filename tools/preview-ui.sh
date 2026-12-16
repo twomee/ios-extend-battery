@@ -41,7 +41,7 @@ import plistlib,sys
 with open(sys.argv[1], 'wb') as f:
     plistlib.dump(dict(CFBundleIdentifier='com.twomee.unplugged-preview', CFBundleExecutable='IEBPreview', CFBundleName='IEB Preview', CFBundlePackageType='APPL', CFBundleVersion='2', CFBundleShortVersionString='0.2', MinimumOSVersion='17.0', UIDeviceFamily=[1], UILaunchScreen={}, CFBundleLocalizations=plistlib.load(open(str(__import__('pathlib').Path(sys.argv[1]).parent/'IEBLocalizations.bundle/Info.plist'), 'rb'))['CFBundleLocalizations']),f)
 PY
-xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc \
+xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios17.0-simulator" -fobjc-arc \
   -framework UIKit -framework Foundation -framework CoreGraphics -Wall -Wextra -Werror \
   tests/StatisticsPreview.m Sources/Localization/*.m Sources/Presentation/*.m Sources/Diagnostics/*.m Sources/Statistics/*.m \
   Sources/Session/IEBNativePowerWindow.m Sources/Session/IEBSessionStore.m Sources/Session/IEBSessionState.m -lsqlite3 -o "$app/IEBPreview"

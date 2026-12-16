@@ -33,7 +33,9 @@ jobs:
           path: .build/theos
           submodules: recursive
       - name: Install jailbreak signing tool
-        run: brew install ldid
+        run: |
+          sh tools/install-ldid.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Build legacy tweak for compatibility only
         run: |
           export THEOS="$GITHUB_WORKSPACE/.build/theos"
