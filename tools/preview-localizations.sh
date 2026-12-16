@@ -12,8 +12,11 @@ cleanup() {
   xcrun simctl delete "$qa_sim"
 }
 trap cleanup EXIT INT TERM
+# Build the preview app on the first pass only; later passes reuse it.
+reuse=0
 for language in "$@"; do
   for appearance in light dark; do
-    IEB_PREVIEW_LANGUAGE="$language" IEB_PREVIEW_APPEARANCE="$appearance" sh tools/preview-ui.sh "$qa_sim"
+    IEB_PREVIEW_REUSE_APP=$reuse IEB_PREVIEW_LANGUAGE="$language" IEB_PREVIEW_APPEARANCE="$appearance" sh tools/preview-ui.sh "$qa_sim"
+    reuse=1
   done
 done
